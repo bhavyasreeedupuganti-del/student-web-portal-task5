@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 5 - Student CRUD System</title>
+    <!-- Tailwind CSS for modern, responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        <!-- Header -->
+        <div class="bg-slate-800 text-white p-6">
+            <h1 class="text-2xl font-bold tracking-wide">Student Records Management</h1>
+            <p class="text-slate-400 text-sm mt-1">Task-5: Full Front-End CRUD System</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
+            <!-- Form Section (Create / Update) -->
+            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 h-fit">
+                <h2 id="form-title" class="text-lg font-semibold text-gray-700 mb-4">Add New Student</h2>
+                
+                <form id="student-form" onsubmit="saveStudent(event)">
+                    <!-- Hidden input to track editing ID -->
+                    <input type="hidden" id="student-id">
+
+                    <div class="mb-4">
+                        <label class="block text-gray-600 text-sm font-medium mb-1">Roll Number / ID</label>
+                        <input type="text" id="roll-no" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-500">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-gray-600 text-sm font-medium mb-1">Full Name</label>
+                        <input type="text" id="full-name" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-500">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-gray-600 text-sm font-medium mb-1">Email</label>
+                        <input type="email" id="email" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-500">
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-gray-600 text-sm font-medium mb-1">Course / Major</label>
+                        <input type="text" id="course" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-500">
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="submit" id="submit-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded-md font-medium transition duration-200">
+                            Save Record
+                        </button>
+                        <button type="button" id="cancel-btn" onclick="resetForm()" class="hidden bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 px-4 rounded-md font-medium transition duration-200">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Table Section (Read / Delete) -->
+            <div class="lg:col-span-2 overflow-x-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-semibold text-gray-700">Registered Students</h2>
+                    <span id="student-count" class="bg-slate-200 text-slate-800 text-xs font-semibold px-2.5 py-1 rounded-full">0 Students</span>
+                </div>
+
+                <table class="min-w-full bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
+                    <thead class="bg-slate-100 border-b border-gray-200">
+                        <tr>
+                            <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">ID / Roll</th>
+                            <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Name</th>
+                            <th class="text-left py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Course</th>
+                            <th class="text-center py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-table-body" class="divide-y divide-gray-100 text-sm text-gray-700">
+                        <!-- Dynamic rows appear here -->
+                    </tbody>
+                </table>
+                <div id="empty-state" class="text-center py-8 text-gray-400 hidden">
+                    No student records found. Add one on the left!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // App State initialized from LocalStorage
+        let students = JSON.parse(localStorage.getItem('task5_students')) || [];
+
+        // 1. READ: Display student records in the HTML table
+        function renderTable() {
+            const tbody = document.getElementById('student-table-body');
+            const emptyState = document.getElementById('empty-state');
+            document.getElementById('student-count').innerText = `${students.length} Student${students.length !== 1 ? 's' : ''}`;
+            
+            tbody.innerHTML = '';
+            
+            if (students.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-gray-50 transition";
+                row.innerHTML = `
+                    <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(student.rollNo)}</td>
+                    <td class="py-3 px-4">
+                        <div class="font-medium">${escapeHtml(student.name)}</div>
+                        <div class="text-xs text-gray-400">${escapeHtml(student.email)}</div>
+                    </td>
+                    <td class="py-3 px-4 text-gray-500">${escapeHtml(student.course)}</td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="editStudent('${student.id}')" class="text-blue-600 hover:text-blue-800 font-medium mr-3">Edit</button>
+                        <button onclick="deleteStudent('${student.id}')" class="text-red-600 hover:text-red-800 font-medium">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // 2. CREATE & UPDATE: Process the form submission
+        function saveStudent(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('student-id').value;
+            const rollNo = document.getElementById('roll-no').value.trim();
+            const name = document.getElementById('full-name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const course = document.getElementById('course').value.trim();
+
+            if (id) {
+                // UPDATE Mode
+                const index = students.findIndex(s => s.id === id);
+                if (index !== -1) {
+                    students[index] = { id, rollNo, name, email, course };
+                }
+            } else {
+                // CREATE Mode
+                const newStudent = {
+                    id: Date.now().toString(), // Quick unique ID generation
+                    rollNo,
+                    name,
+                    email,
+                    course
+                };
+                students.push(newStudent);
+            }
+
+            saveAndRefresh();
+            resetForm();
+        }
+
+        // 3. EDIT Prep: Populate form with existing data to update
+        function editStudent(id) {
+            const student = students.find(s => s.id === id);
+            if (!student) return;
+
+            document.getElementById('student-id').value = student.id;
+            document.getElementById('roll-no').value = student.rollNo;
+            document.getElementById('full-name').value = student.name;
+            document.getElementById('email').value = student.email;
+            document.getElementById('course').value = student.course;
+
+            // UI Adjustments for edit state
+            document.getElementById('form-title').innerText = "Edit Student Record";
+            document.getElementById('submit-btn').innerText = "Update Record";
+            document.getElementById('submit-btn').className = "flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md font-medium transition duration-200";
+            document.getElementById('cancel-btn').classList.remove('hidden');
+        }
+
+        // 4. DELETE: Remove record from state
+        function deleteStudent(id) {
+            if (confirm("Are you sure you want to permanently delete this student record?")) {
+                students = students.filter(s => s.id !== id);
+                saveAndRefresh();
+                
+                // If the student currently being edited is deleted, reset the form status
+                if (document.getElementById('student-id').value === id) {
+                    resetForm();
+                }
+            }
+        }
+
+        // Helper: Persist state & update the interface
+        function saveAndRefresh() {
+            localStorage.setItem('task5_students', JSON.stringify(students));
+            renderTable();
+        }
+
+        // Helper: Clear out fields and restore form back to CREATE state
+        function resetForm() {
+            document.getElementById('student-form').reset();
+            document.getElementById('student-id').value = '';
+            
+            document.getElementById('form-title').innerText = "Add New Student";
+            document.getElementById('submit-btn').innerText = "Save Record";
+            document.getElementById('submit-btn').className = "flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded-md font-medium transition duration-200";
+            document.getElementById('cancel-btn').classList.add('hidden');
+        }
+
+        // Helper: Quick security sanitization to prevent basic XSS
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // Initialize display on initial script mount
+        renderTable();
+    </script>
+</body>
+</html>
